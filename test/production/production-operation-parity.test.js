@@ -65,7 +65,7 @@ const GOLDEN_WIRE_BYTES = Uint8Array.from([
   0x5d, 0xda, 0xf7, 0xe6, 0xd5, 0x77, 0xdf, 0x56, 0xef, 0x9f, 0x75, 0x19,
   0x52, 0xbc, 0xda, 0x0f, 0x49, 0x40, 0xf4, 0x55, 0x55, 0x55, 0x55, 0x55,
   0x55, 0x55, 0xff, 0xfc, 0xd1, 0x48, 0xe0, 0x59, 0xd1, 0x48, 0xc0, 0x7b,
-  0xf3, 0x6a, 0xe2, 0x59, 0xd1, 0x48, 0x84, 0xb7, 0x06, 0xde, 0xad, 0xbe,
+  0xf3, 0x6a, 0xe2, 0x59, 0xd1, 0x48, 0x84, 0xba, 0x06, 0xde, 0xad, 0xbe,
   0xef, 0xca, 0xfe, 0x01, 0x06, 0x67, 0x6f, 0x6c, 0x64, 0x65, 0x6e, 0x06,
   0xe7, 0xa2, 0x81, 0xe7, 0x9f, 0xb3, 0xc0, 0x60, 0x00, 0x80, 0xa2, 0x7c,
   0xfc, 0xec, 0x26, 0xcb, 0xff, 0xff, 0x4b, 0x1d, 0x1f, 0xef, 0xd2, 0x1a,
@@ -674,31 +674,31 @@ function buildValidStreamScenarios() {
     ['t0_0_1', 0, 1],
     ['t0_mid', 100, 101],
     ['t0_max', INT32_MAX - 1, INT32_MAX],
-    // Tier 1: diff in [2, 6] (5 bits)
+    // Tier 1: diff in [2, 5] (4 bits)
     ['t1_low', 100, 102],
     ['t1_mid', 100, 104],
-    ['t1_high', 100, 106],
-    ['t1_zero_base', 0, 6],
-    // Tier 2: diff in [7, 23] (8 bits)
-    ['t2_low', 100, 107],
+    ['t1_high', 100, 105],
+    ['t1_zero_base', 0, 5],
+    // Tier 2: diff in [6, 21] (7 bits)
+    ['t2_low', 100, 106],
     ['t2_mid', 100, 115],
-    ['t2_high', 100, 123],
-    // Tier 3: diff in [24, 280] (13 bits)
-    ['t3_low', 1000, 1024],
+    ['t2_high', 100, 121],
+    // Tier 3: diff in [22, 277] (12 bits)
+    ['t3_low', 1000, 1022],
     ['t3_mid', 1000, 1150],
-    ['t3_high', 1000, 1280],
-    // Tier 4: diff in [281, 4377] (18 bits)
-    ['t4_low', 0, 281],
+    ['t3_high', 1000, 1277],
+    // Tier 4: diff in [278, 4373] (17 bits)
+    ['t4_low', 0, 278],
     ['t4_mid', 0, 2048],
-    ['t4_high', 0, 4377],
-    // Tier 5: diff in [4378, 69914] (23 bits)
-    ['t5_low', 0, 4378],
+    ['t4_high', 0, 4373],
+    // Tier 5: diff in [4374, 69909] (22 bits)
+    ['t5_low', 0, 4374],
     ['t5_mid', 0, 35000],
-    ['t5_high', 0, 69914],
-    ['t5_near_max', INT32_MAX - 69914, INT32_MAX],
-    // Tier 6: absolute fallback (diff >= 69915, 38 bits)
-    ['t6_low_pos', 0, 69915],
-    ['t6_offset_low', 100, 70015],
+    ['t5_high', 0, 69909],
+    ['t5_near_max', INT32_MAX - 69909, INT32_MAX],
+    // Tier 6: absolute fallback (diff >= 69910, 38 bits)
+    ['t6_low_pos', 0, 69910],
+    ['t6_offset_low', 100, 70010],
     ['t6_large_pos', 0, 1000000],
     ['t6_near_max', INT32_MAX - 70000, INT32_MAX],
     ['t6_zero_to_max', 0, INT32_MAX],
@@ -1272,7 +1272,7 @@ function collectOverflowBoundaryRecords() {
     ['int128_g3_80bit', 80, (s) => s.serializeInt128({ value: 7n }, -(1n << 79n), (1n << 79n) - 1n)],
     ['int128_g4_128bit', 128, (s) => s.serializeInt128({ value: 0n }, INT128_MIN, INT128_MAX)],
     ['int_relative_t0_1b', 1, (s) => s.serializeIntRelative(10, { value: 11 })],
-    ['int_relative_t3_13b', 13, (s) => s.serializeIntRelative(10, { value: 50 })],
+    ['int_relative_t3_12b', 12, (s) => s.serializeIntRelative(10, { value: 50 })],
     ['int_relative_t6_38b', 38, (s) => s.serializeIntRelative(10, { value: 70000 })],
     ['fixed_w16_16b', 16, (s) => s.serializeFixed({ value: -832 }, 8, 8, -100, 100)],
     ['fixed_w64_34b', 34, (s) => s.serializeFixed({ value: 65536n }, 48, 16, -100000n, 100000n)],

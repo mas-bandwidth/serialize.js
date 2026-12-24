@@ -44,13 +44,13 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 // Planted defects, by name. Each is an asymmetry a conforming port never
 // has, and the round trip target must find it within the 60 second smoke.
 const SABOTAGE = {
-  // the int_relative writer emits the 9-bit tier (differences 24..280) one
+  // the int_relative writer emits the 8-bit tier (differences 22..277) one
   // too high; the reader is untouched, so the round trip reads back
   // current + 1 (or refuses the top of the tier as value_out_of_range)
   'int-relative-tier': {
     file: 'streams.js',
-    needle: '((difference - 24) << 4), 13)',
-    patch: '((difference - 23) << 4), 13)',
+    needle: '((difference - 22) << 4), 12)',
+    patch: '((difference - 21) << 4), 12)',
     count: 2, // the checked and the production write streams
   },
   // the bits reader clobbers ref.value when refusing on a failed or exhausted

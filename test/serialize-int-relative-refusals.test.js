@@ -3,11 +3,10 @@
 // refusals on the absolute tier are the ordering rule (six zero flags, then
 // a current at or below previous in 32 raw bits) and the domain rule (a
 // group above 2^31 - 1, read unsigned -- STANDARD.md, adopted 2026-09-04);
-// the payload-headroom refusal mirrors the family's ranged-integer
-// smuggling rule (STANDARD.md: reject, never clamp). Write-side ordering
-// and domain violations are the checked runtime's always-on form of the
-// family's checked-build assertions: a latched
-// SerializeError.ValueOutOfRange, never a throw.
+// a bounded tier has no payload headroom to refuse (format 2.1), and the
+// tests pin that every payload is accepted as its own difference. Write-side
+// ordering and domain violations are write misuse and throw in a checked
+// build (U9).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -36,18 +35,18 @@ test('the absolute tier refuses current at or below previous', () => {
     assert.equal(ref.value, -1, 'a refused read leaves the ref unmodified');
   }
 
-  // the accept boundary: previous + 69915, the first difference past the
+  // the accept boundary: previous + 69910, the first difference past the
   // last bounded tier, is the smallest current the absolute tier carries
-  const reader = new ReadStream(absoluteTierBytes(100 + 69915));
+  const reader = new ReadStream(absoluteTierBytes(100 + 69910));
   const ref = {};
   assert.equal(reader.serializeIntRelative(100, ref), true);
-  assert.equal(ref.value, 100 + 69915);
+  assert.equal(ref.value, 100 + 69910);
 });
 
 test('the absolute tier is canonical: a difference a bounded tier carries is non_canonical', () => {
   // the writer takes the first tier the difference fits, so an absolute
-  // tier carrying 1 to 69914 above previous is a second encoding
-  for (const difference of [1, 2, 6, 7, 280, 4377, 69913, 69914]) {
+  // tier carrying 1 to 69909 above previous is a second encoding
+  for (const difference of [1, 2, 5, 6, 277, 4373, 69908, 69909]) {
     const reader = new ReadStream(absoluteTierBytes(100 + difference));
     const ref = { value: -1 };
     assert.equal(reader.serializeIntRelative(100, ref), false, `refuse difference ${difference}`);
@@ -63,10 +62,10 @@ test('the absolute tier is canonical: a difference a bounded tier carries is non
   const equal = new ReadStream(absoluteTierBytes(100));
   assert.equal(equal.serializeIntRelative(100, {}), false);
   assert.equal(equal.error, SerializeError.ValueOutOfRange, 'not increasing');
-  // the accept neighbour at the domain top: 69915 below it, from there
+  // the accept neighbour at the domain top: 69910 below it, from there
   const accepted = new ReadStream(absoluteTierBytes(top));
   const ref = {};
-  assert.equal(accepted.serializeIntRelative(top - 69915, ref), true);
+  assert.equal(accepted.serializeIntRelative(top - 69910, ref), true);
   assert.equal(ref.value, top);
 });
 
@@ -89,49 +88,32 @@ test('the absolute tier refuses a group above the domain, at the boundary', () =
   assert.equal(ref.value, 0x7fffffff);
 });
 
-test('a payload offset above its tier range is refused, at the boundary', () => {
-  // the second tier's payload is 3 bits for differences 2..6: offsets 5, 6
-  // and 7 are bit headroom. Hand-build flags 0,1 then the offset.
-  function tierTwo(offset) {
-    const writer = new WriteStream(new Uint8Array(8));
-    writer.serializeBits({ value: 0b10 | (offset << 2) }, 5);
-    writer.flush();
-    return writer.data();
+test('every payload pattern of a bounded tier is a difference in the tier', () => {
+  // each bounded tier holds exactly 2^bits values (STANDARD.md, format 2.1),
+  // so the all-ones payload is the tier's top and no pattern is refused for
+  // its own value. Hand-build the flags, then the payload.
+  const tiers = [
+    // [zero flags, payload bits, first difference, last difference]
+    [1, 2, 2, 5],
+    [2, 4, 6, 21],
+    [3, 8, 22, 277],
+    [4, 12, 278, 4373],
+    [5, 16, 4374, 69909],
+  ];
+  for (const [zeros, bits, first, last] of tiers) {
+    assert.equal(last - first, 2 ** bits - 1);
+    for (const offset of [0, 1, 2 ** bits - 2, 2 ** bits - 1]) {
+      const writer = new WriteStream(new Uint8Array(8));
+      writer.serializeBits({ value: 1 << zeros }, zeros + 1);
+      writer.serializeBits({ value: offset }, bits);
+      writer.flush();
+      const reader = new ReadStream(writer.data());
+      const ref = {};
+      assert.equal(reader.serializeIntRelative(100, ref), true, `accept offset ${offset} of ${bits} bits`);
+      assert.equal(ref.value, 100 + first + offset);
+      assert.equal(reader.bitsProcessed(), zeros + 1 + bits);
+    }
   }
-
-  for (const smuggled of [5, 6, 7]) {
-    const reader = new ReadStream(tierTwo(smuggled));
-    const ref = {};
-    assert.equal(reader.serializeIntRelative(100, ref), false, `refuse offset ${smuggled}`);
-    assert.equal(reader.error, SerializeError.ValueOutOfRange);
-  }
-
-  // the accept boundary: offset 4 is difference 6, the tier's top
-  const reader = new ReadStream(tierTwo(4));
-  const ref = {};
-  assert.equal(reader.serializeIntRelative(100, ref), true);
-  assert.equal(ref.value, 106);
-});
-
-test('the last payload tier refuses its headroom too', () => {
-  // tier six: 17 payload bits for differences 4378..69914, range 65536;
-  // offsets 65537 and up are headroom. Flags are five zeros and a one.
-  function tierSix(offset) {
-    const writer = new WriteStream(new Uint8Array(8));
-    writer.serializeBits({ value: 0b100000 }, 6);
-    writer.serializeBits({ value: offset }, 17);
-    writer.flush();
-    return writer.data();
-  }
-
-  const smuggledReader = new ReadStream(tierSix(65537));
-  assert.equal(smuggledReader.serializeIntRelative(100, {}), false);
-  assert.equal(smuggledReader.error, SerializeError.ValueOutOfRange);
-
-  const boundaryReader = new ReadStream(tierSix(65536));
-  const ref = {};
-  assert.equal(boundaryReader.serializeIntRelative(100, ref), true);
-  assert.equal(ref.value, 100 + 69914);
 });
 
 test('truncated data refuses cleanly at every stage of the ladder', () => {

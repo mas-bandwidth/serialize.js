@@ -76,7 +76,7 @@ Byte-for-byte compatibility with the serialize family: the standard, the shared 
 
 | feature | done |
 |---|:---:|
-| STANDARD.md format version 2.0, kept in sync with upstream | ✅ |
+| STANDARD.md format version 2.1, kept in sync with upstream | ✅ |
 | the shared conformance corpus, every vector | ✅ |
 | the golden wire message, byte identical to the reference | ✅ |
 | live interop with the C++ reference, both directions | ✅ |

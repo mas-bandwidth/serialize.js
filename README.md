@@ -119,8 +119,10 @@ and `stream.error` holds the first one.
 [STANDARD.md](STANDARD.md) — vendored verbatim from
 [mas-bandwidth/serialize](https://github.com/mas-bandwidth/serialize) and
 diffed against upstream by CI on every push — is the authority. This
-library implements **format version 2.0**, standard revision 2.1: the wire carries only integers
-and bytes, and every value has exactly one encoding.
+library implements **format version 2.1**, from release 2.2.0 on: the wire carries only integers
+and bytes, and every value has exactly one encoding. Releases 2.0.0 to 2.1.4
+carry format 2.0. The two differ in `serializeIntRelative` alone, whose fields
+they misread, so both ends of a protocol that uses it upgrade together.
 
 [`conformance/`](conformance) is vendored and diffed the same way: it is
 the family's shared corpus, covering every operation the standard defines.
