@@ -93,8 +93,9 @@ classes export in one of two variants — the JS #ifdef:
   pins and property sweep under the production variants. Run BOTH legs
   before every commit.
 
-Format 2.0: the wire carries only integers and bytes, and every value has
-exactly one encoding. Every refusal names one reason from the standard's
+Format 2.1: the wire carries only integers and bytes, and every value has
+exactly one encoding. It differs from format 2.0 in int_relative alone, whose
+bounded tiers hold exactly 4, 16, 256, 4096 and 65536 values. Every refusal names one reason from the standard's
 closed list, `SerializeError`'s values spelled exactly: `past_end`,
 `value_out_of_range`, `nonzero_padding`, `trailing_data`,
 `non_finite_float`, `invalid_utf8`, `embedded_nul`, `non_canonical`, and

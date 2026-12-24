@@ -91,7 +91,7 @@
    :note "Every read assigns ref.value, so a missing holder gets a TypeError from the runtime, not a value_out_of_range refusal. Refusing it costs a check on every read on the hot path, which the speed rule says must be measured first. Done when the per-read check is measured on a dedicated machine and either lands with a unit test, or the reference rules a missing holder a language-level error outside U7."
    :old-item "u7-null-ref")
   (:id "compat" :type :roadmap :title "Wire compatibility"
-   :rows (("standard" "STANDARD.md format version 2.0, kept in sync with upstream")
+   :rows (("standard" "STANDARD.md format version 2.1, kept in sync with upstream")
           ("corpus" "the shared conformance corpus, every vector")
           ("golden-wire" "the golden wire message, byte identical to the reference")
           ("cpp-interop" "live interop with the C++ reference, both directions")
@@ -102,7 +102,7 @@
            ("golden-wire" "done" "compat/golden-wire")
            ("cpp-interop" "done" "compat/cpp-interop")
            ("trailing-bits" "done" "compat/trailing-bits")))
-  (:id "compat/standard" :type :task :title "STANDARD.md format version 2.0, kept in sync with upstream" :state :done :evidence (".github/workflows/ci.yml: standard job (STANDARD.md and conformance/ match upstream)") :tested-revision "ff765a1a89a89dc3f6e818e553baabf189241b4e")
+  (:id "compat/standard" :type :task :title "STANDARD.md format version 2.1, kept in sync with upstream" :state :done :evidence (".github/workflows/ci.yml: standard job (STANDARD.md and conformance/ match upstream)") :tested-revision "ff765a1a89a89dc3f6e818e553baabf189241b4e")
   (:id "compat/corpus" :type :task :title "the shared conformance corpus, every vector" :state :done :evidence ("test/conformance.test.js: the corpus is present and every file parses into records" ".github/workflows/ci.yml: interop job, Both halves run the shared conformance corpus") :tested-revision "ff765a1a89a89dc3f6e818e553baabf189241b4e")
   (:id "compat/golden-wire" :type :task :title "the golden wire message, byte identical to the reference" :state :done :evidence ("test/golden-wire.test.js: write side: serializing the golden values produces exactly the golden bytes" "test/golden-wire.test.js: read side: the golden bytes decode to the expected values, on every platform, forever") :tested-revision "ff765a1a89a89dc3f6e818e553baabf189241b4e")
   (:id "compat/cpp-interop" :type :task :title "live interop with the C++ reference, both directions" :state :done :evidence (".github/workflows/ci.yml: interop job (pinned C++ release; write, read and refuse both ways)" "commit f42b65f (A live interop job: this port exchanges bytes with the pinned C++ reference, #16)") :tested-revision "ff765a1a89a89dc3f6e818e553baabf189241b4e")

@@ -93,17 +93,17 @@ const INT128_VECTORS = [
 
 const RELATIVE_VECTORS = [
   { previous: 0, current: 1 },                    // one-bit
-  { previous: 0, current: 2 },                    // bounded-3, both ends
-  { previous: 0, current: 6 },
-  { previous: 0, current: 7 },                    // bounded-5
-  { previous: 0, current: 23 },
-  { previous: 0, current: 24 },                   // bounded-9
-  { previous: 0, current: 280 },
-  { previous: 0, current: 281 },                  // bounded-13
-  { previous: 0, current: 4377 },
-  { previous: 0, current: 4378 },                 // bounded-17
-  { previous: 0, current: 69914 },
-  { previous: 0, current: 69915 },                // absolute, at its smallest difference
+  { previous: 0, current: 2 },                    // bounded-2, both ends
+  { previous: 0, current: 5 },
+  { previous: 0, current: 6 },                    // bounded-4
+  { previous: 0, current: 21 },
+  { previous: 0, current: 22 },                   // bounded-8
+  { previous: 0, current: 277 },
+  { previous: 0, current: 278 },                  // bounded-12
+  { previous: 0, current: 4373 },
+  { previous: 0, current: 4374 },                 // bounded-16
+  { previous: 0, current: 69909 },
+  { previous: 0, current: 69910 },                // absolute, at its smallest difference
   { previous: 2147483646, current: 2147483647 },  // one-bit, at the top of the domain
   { previous: 0, current: 2147483647 },           // absolute, at the top of the domain
 ];

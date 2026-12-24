@@ -487,18 +487,18 @@ function previousIsValid(previous) {
 
 // The int_relative flag ladder (STANDARD.md "int_relative"), tiers 2..6:
 // after tier's index worth of zero flags and a one flag, the difference is
-// serialized as serialize_int(d, base, base + range) -- an offset below base
-// in the tier's payload width. Tier 1 (a difference of exactly 1) carries no
-// payload and tier 7 (six zero flags) carries current itself in 32 raw bits,
-// so neither appears in the tables. Indexed by the number of zero flags.
-const RELATIVE_TIER_BITS = [0, 3, 5, 9, 13, 17];
-const RELATIVE_TIER_BASE = [1, 2, 7, 24, 281, 4378];
-const RELATIVE_TIER_RANGE = [0, 4, 16, 256, 4096, 65536];
+// serialized as serialize_int(d, base, base + 2^bits - 1) -- an offset over
+// base in the tier's payload width, every pattern of which is in the tier.
+// Tier 1 (a difference of exactly 1) carries no payload and tier 7 (six zero
+// flags) carries current itself in 32 raw bits, so neither appears in the
+// tables. Indexed by the number of zero flags.
+const RELATIVE_TIER_BITS = [0, 2, 4, 8, 12, 16];
+const RELATIVE_TIER_BASE = [1, 2, 6, 22, 278, 4374];
 
-// The largest difference a bounded tier carries: the top of the 17-bit
-// tier, 4378 + 65536. The writer takes the first tier the difference fits,
+// The largest difference a bounded tier carries: the top of the 16-bit
+// tier, 4374 + 65535. The writer takes the first tier the difference fits,
 // so the absolute tier only ever carries a difference above it.
-const RELATIVE_BOUNDED_MAX = 69914;
+const RELATIVE_BOUNDED_MAX = 69909;
 
 /**
  * Validates the shared caller contract of serializeBits64: bits must be an
@@ -1169,20 +1169,20 @@ class CheckedWriteStream {
     if (difference === 1) {
       return this.#writer.tryWriteBits(1, 1) || this.#noRoom();
     }
-    if (difference <= 6) {
-      return this.#writer.tryWriteBits(0b10 | ((difference - 2) << 2), 5) || this.#noRoom();
+    if (difference <= 5) {
+      return this.#writer.tryWriteBits(0b10 | ((difference - 2) << 2), 4) || this.#noRoom();
     }
-    if (difference <= 23) {
-      return this.#writer.tryWriteBits(0b100 | ((difference - 7) << 3), 8) || this.#noRoom();
+    if (difference <= 21) {
+      return this.#writer.tryWriteBits(0b100 | ((difference - 6) << 3), 7) || this.#noRoom();
     }
-    if (difference <= 280) {
-      return this.#writer.tryWriteBits(0b1000 | ((difference - 24) << 4), 13) || this.#noRoom();
+    if (difference <= 277) {
+      return this.#writer.tryWriteBits(0b1000 | ((difference - 22) << 4), 12) || this.#noRoom();
     }
-    if (difference <= 4377) {
-      return this.#writer.tryWriteBits(0b10000 | ((difference - 281) << 5), 18) || this.#noRoom();
+    if (difference <= 4373) {
+      return this.#writer.tryWriteBits(0b10000 | ((difference - 278) << 5), 17) || this.#noRoom();
     }
-    if (difference <= 69914) {
-      return this.#writer.tryWriteBits(0b100000 | ((difference - 4378) << 6), 23) || this.#noRoom();
+    if (difference <= 69909) {
+      return this.#writer.tryWriteBits(0b100000 | ((difference - 4374) << 6), 22) || this.#noRoom();
     }
     // the final tier: six zero flags, then current itself -- the ABSOLUTE
     // value, not the difference -- as 32 raw bits, 38 bits total, checked
@@ -2036,20 +2036,20 @@ class ProductionWriteStream {
     if (difference === 1) {
       return this.#writer.tryWriteBits(1, 1) || this.#noRoom();
     }
-    if (difference <= 6) {
-      return this.#writer.tryWriteBits(0b10 | ((difference - 2) << 2), 5) || this.#noRoom();
+    if (difference <= 5) {
+      return this.#writer.tryWriteBits(0b10 | ((difference - 2) << 2), 4) || this.#noRoom();
     }
-    if (difference <= 23) {
-      return this.#writer.tryWriteBits(0b100 | ((difference - 7) << 3), 8) || this.#noRoom();
+    if (difference <= 21) {
+      return this.#writer.tryWriteBits(0b100 | ((difference - 6) << 3), 7) || this.#noRoom();
     }
-    if (difference <= 280) {
-      return this.#writer.tryWriteBits(0b1000 | ((difference - 24) << 4), 13) || this.#noRoom();
+    if (difference <= 277) {
+      return this.#writer.tryWriteBits(0b1000 | ((difference - 22) << 4), 12) || this.#noRoom();
     }
-    if (difference <= 4377) {
-      return this.#writer.tryWriteBits(0b10000 | ((difference - 281) << 5), 18) || this.#noRoom();
+    if (difference <= 4373) {
+      return this.#writer.tryWriteBits(0b10000 | ((difference - 278) << 5), 17) || this.#noRoom();
     }
-    if (difference <= 69914) {
-      return this.#writer.tryWriteBits(0b100000 | ((difference - 4378) << 6), 23) || this.#noRoom();
+    if (difference <= 69909) {
+      return this.#writer.tryWriteBits(0b100000 | ((difference - 4374) << 6), 22) || this.#noRoom();
     }
     // the final tier: six zero flags, then current itself -- the ABSOLUTE
     // value, not the difference -- as 32 raw bits, 38 bits total, checked
@@ -2734,7 +2734,7 @@ export class ReadStream {
    *
    * EVERY tier's reconstruction is checked (STANDARD.md, adopted
    * 2026-09-04). The reconstruction happens in a width that cannot wrap --
-   * a Number, exact to 2^53, so previous + 69914 and previous + 2^32 are
+   * a Number, exact to 2^53, so previous + 69909 and previous + 2^32 are
    * both exact -- and the result is refused unless it lies in the domain,
    * the non-negative int32 range 0 to 2^31 - 1, AND is strictly greater
    * than previous. That binds in the one-bit tier, in each of the five
@@ -2743,15 +2743,15 @@ export class ReadStream {
    * refused, on every platform, rather than reappearing as a negative
    * sequence number. Outside the domain or not increasing latches
    * SerializeError.ValueOutOfRange. Then the absolute tier is canonical: a
-   * current in the domain, above previous and no more than 69914 above it
+   * current in the domain, above previous and no more than 69909 above it
    * has a bounded encoding, so its absolute encoding latches NonCanonical
    * (STANDARD.md, "The absolute tier is canonical too").
    *
-   * A payload offset above its tier's range -- a difference smuggled into
-   * the bit headroom -- latches ValueOutOfRange, and a read past the end of
-   * the data latches PastEnd. previous must be an integer in [0,2^31-1],
-   * identical to the writer's: it is the caller's own sequence state, so
-   * violating that is caller misuse, refused as
+   * Each bounded tier holds exactly a power of two values, so every payload
+   * offset is a difference in the tier and none is refused for its own
+   * value. A read past the end of the data latches PastEnd. previous must be
+   * an integer in [0,2^31-1], identical to the writer's: it is the caller's
+   * own sequence state, so violating that is caller misuse, refused as
    * ValueOutOfRange before any bits move (U7, U16). On success ref.value is an
    * integer in [0,2^31-1] above previous; on failure it is left unmodified
    * and the failure is terminal for the stream, and hostile data never
@@ -2781,12 +2781,9 @@ export class ReadStream {
             return this.#fail(SerializeError.PastEnd);
           }
           const offset = this.#reader.readBits(bits);
-          if (offset > RELATIVE_TIER_RANGE[tier]) {
-            return this.#fail(SerializeError.ValueOutOfRange);
-          }
           difference = RELATIVE_TIER_BASE[tier] + offset;
         }
-        // previous is in the domain and difference is at most 69914, so the
+        // previous is in the domain and difference is at most 69909, so the
         // sum is exact in a Number: no wrap to hide an out-of-domain value.
         // The rule is stated whole, domain AND ordering, in every tier
         // (STANDARD.md), rather than leaning on each tier's base being at
@@ -3537,8 +3534,8 @@ class CheckedMeasureStream {
 
   /**
    * Measures a value written relative to previous with the int_relative
-   * flag ladder: exactly the tier the write would emit -- 1, 5, 8, 13, 18
-   * or 23 bits for the difference tiers, 38 bits for the absolute final
+   * flag ladder: exactly the tier the write would emit -- 1, 4, 7, 12, 17
+   * or 22 bits for the difference tiers, 38 bits for the absolute final
    * tier (int_relative never aligns, so the measure is exact, not a
    * bound). Like a write, previous must be an integer in [0,2^31-1]
    * (misuse throws, as is a non-number ref.value) and ref.value must be an
@@ -3562,20 +3559,20 @@ class CheckedMeasureStream {
     if (difference === 1) {
       return this.#measure(1);
     }
-    if (difference <= 6) {
-      return this.#measure(5);
+    if (difference <= 5) {
+      return this.#measure(4);
     }
-    if (difference <= 23) {
-      return this.#measure(8);
+    if (difference <= 21) {
+      return this.#measure(7);
     }
-    if (difference <= 280) {
-      return this.#measure(13);
+    if (difference <= 277) {
+      return this.#measure(12);
     }
-    if (difference <= 4377) {
-      return this.#measure(18);
+    if (difference <= 4373) {
+      return this.#measure(17);
     }
-    if (difference <= 69914) {
-      return this.#measure(23);
+    if (difference <= 69909) {
+      return this.#measure(22);
     }
     return this.#measure(38);
   }
@@ -4017,16 +4014,16 @@ class ProductionMeasureStream {
     let bits;
     if (difference === 1) {
       bits = 1;
-    } else if (difference <= 6) {
-      bits = 5;
-    } else if (difference <= 23) {
-      bits = 8;
-    } else if (difference <= 280) {
-      bits = 13;
-    } else if (difference <= 4377) {
-      bits = 18;
-    } else if (difference <= 69914) {
-      bits = 23;
+    } else if (difference <= 5) {
+      bits = 4;
+    } else if (difference <= 21) {
+      bits = 7;
+    } else if (difference <= 277) {
+      bits = 12;
+    } else if (difference <= 4373) {
+      bits = 17;
+    } else if (difference <= 69909) {
+      bits = 22;
     } else {
       bits = 38;
     }

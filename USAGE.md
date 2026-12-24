@@ -465,7 +465,7 @@ w.serializeString({ value: copyString(name, 32) }, 32); // always fits
 — sequence numbers, ack chains — over the operation's domain, the
 non-negative int32 range **0 to 2^31 − 1 inclusive**. `current > previous`
 always, no wrapping. A difference of 1 costs a single bit; small
-differences ride payload tiers of 5/8/13/18/23 bits; past the ladder, six
+differences ride payload tiers of 4/7/12/17/22 bits; past the ladder, six
 zero flags carry `current` itself as 32 raw bits.
 
 ```js
@@ -487,7 +487,7 @@ On read, **every tier's reconstruction is checked**: the reader rebuilds
 `ValueOutOfRange` unless the result is inside the domain and above
 `previous`. The absolute tier's 32 raw bits are read unsigned, so a group
 with the top bit set is refused rather than arriving as a negative sequence
-number. And the absolute tier is canonical: a `current` no more than 69914
+number. And the absolute tier is canonical: a `current` no more than 69909
 above `previous` has a bounded encoding, so its absolute encoding is refused
 as `NonCanonical`. A refused read leaves `ref.value` untouched and is
 terminal for the stream.
@@ -569,7 +569,7 @@ the 8-byte slack alternative has not been measured against it yet.
 ## Wire compatibility
 
 The same values produce the same bytes across the family, which implements
-**format version 2.0** of the standard: the wire carries only integers and
+**format version 2.1** of the standard: the wire carries only integers and
 bytes, and every value has exactly one encoding. This is not aspiration but
 pinned fact: the suite runs the family's shared conformance corpus
 (`conformance/`, vendored from mas-bandwidth/serialize), requiring every

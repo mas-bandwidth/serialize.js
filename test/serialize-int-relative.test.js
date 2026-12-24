@@ -1,6 +1,6 @@
 // serializeIntRelative tests: the flag-ladder relative integer
 // (STANDARD.md "int_relative"). A difference of 1 costs a single bit, the
-// payload tiers cost 5/8/13/18/23 bits, and past the last tier six zero
+// payload tiers cost 4/7/12/17/22 bits, and past the last tier six zero
 // flags carry current itself as 32 raw bits -- 38 bits, the ABSOLUTE form.
 // The semantics are pinned: strictly increasing, no wrapping (STANDARD.md,
 // adopted 2026-08-15), over the domain 0 to 2^31 - 1 inclusive
@@ -42,27 +42,60 @@ function roundTrip(previous, current, bits) {
 test('every tier round trips at its exact bit cost', () => {
   // one representative per tier, previous = 100
   roundTrip(100, 101, 1); // difference 1: a single bit
-  roundTrip(100, 105, 5); // 2..6
-  roundTrip(100, 120, 8); // 7..23
-  roundTrip(100, 300, 13); // 24..280
-  roundTrip(100, 1000, 18); // 281..4377
-  roundTrip(100, 10000, 23); // 4378..69914
+  roundTrip(100, 105, 4); // 2..5
+  roundTrip(100, 120, 7); // 6..21
+  roundTrip(100, 300, 12); // 22..277
+  roundTrip(100, 1000, 17); // 278..4373
+  roundTrip(100, 10000, 22); // 4374..69909
   roundTrip(100, 100000, 38); // past the ladder: absolute, 32 raw bits
 });
 
 test('tier edges: each boundary difference lands in its own tier', () => {
   // both sides of every tier boundary, previous = 100
-  roundTrip(100, 102, 5); // difference 2: the second tier's low edge
-  roundTrip(100, 106, 5); // 6: its high edge
-  roundTrip(100, 107, 8); // 7
-  roundTrip(100, 123, 8); // 23
-  roundTrip(100, 124, 13); // 24
-  roundTrip(100, 380, 13); // 280
-  roundTrip(100, 381, 18); // 281
-  roundTrip(100, 4477, 18); // 4377
-  roundTrip(100, 4478, 23); // 4378
-  roundTrip(100, 70014, 23); // 69914
-  roundTrip(100, 70015, 38); // 69915: the first difference past the ladder
+  roundTrip(100, 102, 4); // difference 2: the second tier's low edge
+  roundTrip(100, 105, 4); // 5: its high edge
+  roundTrip(100, 106, 7); // 6
+  roundTrip(100, 121, 7); // 21
+  roundTrip(100, 122, 12); // 22
+  roundTrip(100, 377, 12); // 277
+  roundTrip(100, 378, 17); // 278
+  roundTrip(100, 4473, 17); // 4373
+  roundTrip(100, 4474, 22); // 4374
+  roundTrip(100, 70009, 22); // 69909
+  roundTrip(100, 70010, 38); // 69910: the first difference past the ladder
+});
+
+test('tiers: every difference costs exactly its tier and round trips', () => {
+  // each bounded tier holds exactly a power of two values, so its payload
+  // wastes no bit (serialize.h test_int_relative_tiers). One value too many
+  // in any tier costs that tier a bit (format 2.0 did, in all five), and one
+  // too few moves its neighbour, so either goes red here. Mismatches are
+  // counted rather than asserted per difference, to keep the sweep fast.
+  const tiers = [[1, 1], [5, 4], [21, 7], [277, 12], [4373, 17], [69909, 22], [69910, 38]];
+  const previous = 1000;
+  let tier = 0;
+  let wrong = 0;
+  for (let difference = 1; difference <= 69910; difference++) {
+    if (difference > tiers[tier][0]) {
+      tier++;
+    }
+    const bits = tiers[tier][1];
+    const current = previous + difference;
+    const writer = new WriteStream(new Uint8Array(8));
+    const measure = new MeasureStream();
+    const wrote = writer.serializeIntRelative(previous, { value: current });
+    const measured = measure.serializeIntRelative(previous, { value: current });
+    writer.flush();
+    const reader = new ReadStream(writer.data());
+    const ref = { value: 0 };
+    const read = reader.serializeIntRelative(previous, ref);
+    if (!wrote || !measured || !read || ref.value !== current || !reader.serializeEnd()
+      || writer.bitsProcessed() !== bits || measure.bitsProcessed() !== bits) {
+      wrong++;
+    }
+  }
+  assert.equal(wrong, 0);
+  assert.equal(tier, 6);
 });
 
 test('the domain is exact to its edges', () => {
@@ -71,8 +104,8 @@ test('the domain is exact to its edges', () => {
   roundTrip(0, 1, 1); // the smallest legal pair
   roundTrip(0, 0x7fffffff, 38); // the full span: absolute tier
   roundTrip(0x7ffffffe, 0x7fffffff, 1); // difference 1 at the domain top
-  roundTrip(0x7fffffff - 69914, 0x7fffffff, 23); // the last bounded tier, at the top
-  roundTrip(0, 69915, 38); // gap wider than every payload tier
+  roundTrip(0x7fffffff - 69909, 0x7fffffff, 22); // the last bounded tier, at the top
+  roundTrip(0, 69910, 38); // gap wider than every payload tier
 });
 
 test('pinned wire bytes: every tier, from the reference implementation', () => {
@@ -80,11 +113,11 @@ test('pinned wire bytes: every tier, from the reference implementation', () => {
   // serialize.h's serialize_int_relative_internal (uint32_t) itself
   const vectors = [
     [100, 101, 1, [0x01]],
-    [100, 105, 5, [0x0e]],
-    [100, 120, 8, [0x6c]],
-    [100, 300, 13, [0x08, 0x0b]],
-    [100, 1000, 18, [0x70, 0x4d, 0x00]],
-    [100, 10000, 23, [0xa0, 0x64, 0x05]],
+    [100, 105, 4, [0x0e]],
+    [100, 120, 7, [0x74]],
+    [100, 300, 12, [0x28, 0x0b]],
+    [100, 1000, 17, [0xd0, 0x4d, 0x00]],
+    [100, 10000, 22, [0xa0, 0x65, 0x05]],
     [100, 100000, 38, [0x00, 0xa8, 0x61, 0x00, 0x00]],
     // the domain maximum through the absolute tier: the same bytes as the
     // corpus's absolute-accept-domain-maximum vector
@@ -131,11 +164,11 @@ test('every tier reconstructs without wrapping and refuses past the domain', () 
   const tiers = [
     // [difference, consumed]
     [1, 1],
-    [2, 5],
-    [7, 8],
-    [24, 13],
-    [281, 18],
-    [4378, 23],
+    [2, 4],
+    [6, 7],
+    [22, 12],
+    [278, 17],
+    [4374, 22],
   ];
   for (const [difference, consumed] of tiers) {
     const writer = new WriteStream(new Uint8Array(8));

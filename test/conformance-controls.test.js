@@ -18,10 +18,11 @@
 // stopped sabotaging anything is worse than no control at all.
 //
 // Where the reference keeps a rule in one place and this port keeps it in
-// two -- the ranged int's rules also guard int_relative's bounded tiers,
-// which serialize.h serializes through serialize_int and this port decodes
-// directly -- the control patches both, so the rule deleted is the same
-// rule the .expected list names.
+// two -- a ranged int decodes to its offset plus min in int_relative's bounded
+// tiers too, which serialize.h serializes through serialize_int and this
+// port decodes directly -- the control patches both, so the rule deleted is
+// the same rule the .expected list names. (The span check has one place:
+// every payload pattern of a bounded tier is in the tier.)
 //
 // This port's UTF-8 validation is the platform's fatal TextDecoder, which
 // has no separable encoded-surrogate clause, so string-utf8-surrogate
@@ -83,11 +84,6 @@ const CONTROLS = [
         file: 'streams.js',
         needle: '    if (unsigned > ((max >>> 0) - (min >>> 0)) >>> 0) {',
         patch: `    if (unsigned > ((max >>> 0) - (min >>> 0)) >>> 0 && unsigned < 0) {${MARK}`,
-      },
-      {
-        file: 'streams.js',
-        needle: '          if (offset > RELATIVE_TIER_RANGE[tier]) {',
-        patch: `          if (offset > RELATIVE_TIER_RANGE[tier] && offset < 0) {${MARK}`,
       },
     ],
   },
